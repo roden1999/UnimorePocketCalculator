@@ -1,0 +1,145 @@
+﻿@page "/currency"
+@inject HttpClient Http
+@inject IJSRuntime JSRuntime
+@using System.Net.Http.Json
+@using System.Text.Json.Serialization
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="mt-6">
+    <MudPaper Class="pa-6 rounded-3 shadow-lg"
+              Style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); color:white;">
+        <MudText Typo="Typo.h4" Class="mb-4 fw-bold text-center">💱 Currency Converter</MudText>
+
+        <MudGrid Gutter="3">
+            <!-- From Amount & Currency -->
+            <MudItem xs="12" sm="6">
+                <MudGrid Gutter="2">
+                    <MudItem xs="8">
+                        <MudTextField @bind-Value="FromAmount" Label="From Amount"
+                                      Variant="Variant.Filled" FullWidth="true"
+                                      Immediate="true" OnKeyUp="@(async e => await UpdateConversion())"
+                                      Class="mb-2" Style="background:white; color:black;" />
+                    </MudItem>
+                    <MudItem xs="4">
+                        <MudSelect T="string" @bind-Value="FromCurrency" Label="Currency"
+                                   Variant="Variant.Filled" FullWidth="true"
+                                   Immediate="true" OnValueChanged="async _ => await UpdateConversion()"
+                                   Class="mb-2" Style="background:white; color:black;">
+                            @foreach (var c in Currencies)
+                            {
+                                <MudSelectItem Value="@c">@c</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </MudItem>
+
+            <!-- To Amount & Currency -->
+            <MudItem xs="12" sm="6">
+                <MudGrid Gutter="2">
+                    <MudItem xs="8">
+                        <MudTextField @bind-Value="ToAmount" Label="To Amount"
+                                      Variant="Variant.Filled" FullWidth="true"
+                                      Immediate="true" OnKeyUp="@(async e => await UpdateConversion(reverse:true))"
+                                      Class="mb-2" Style="background:white; color:black;" />
+                    </MudItem>
+                    <MudItem xs="4">
+                        <MudSelect T="string" @bind-Value="ToCurrency" Label="Currency"
+                                   Variant="Variant.Filled" FullWidth="true"
+                                   Immediate="true" OnValueChanged="async _ => await UpdateConversion()"
+                                   Class="mb-2" Style="background:white; color:black;">
+                            @foreach (var c in Currencies)
+                            {
+                                <MudSelectItem Value="@c">@c</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                </MudGrid>
+            </MudItem>
+        </MudGrid>
+
+        <!-- Convert Button -->
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4 w-100"
+                   Disabled="@IsLoading"
+                   OnClick="ConvertNow">
+            @if (IsLoading)
+            {
+                <MudProgressCircular Color="Color.Inherit" Class="me-2" Indeterminate="true" />
+                <span>Converting...</span>
+            }
+            else
+            {
+                <span>Convert</span>
+            }
+        </MudButton>
+
+        <!-- Real-time conversion result -->
+        <MudText Typo="Typo.h6" Class="mt-4 text-center">
+            @(IsLoading ? "Loading conversion..." : $"{FromAmount} {FromCurrency} = {ToAmount} {ToCurrency}")
+        </MudText>
+
+        <!-- Chart container -->
+        <div id="chart-container" style="width:100%; height:300px; background:#fff; margin-top:20px; border-radius:10px;">
+            <canvas id="currencyChart"></canvas>
+        </div>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private decimal FromAmount { get; set; } = 100;
+    private decimal ToAmount { get; set; } = 0;
+    private string FromCurrency { get; set; } = "USD";
+    private string ToCurrency { get; set; } = "EUR";
+
+    private bool IsLoading { get; set; }
+
+    private List<string> Currencies = new() { "USD","EUR","GBP","JPY","AUD","CAD","CHF","CNY","PHP" };
+
+    // Real-time conversion on typing or selection
+    private async Task UpdateConversion(bool reverse = false)
+    {
+        await PerformConversion(reverse);
+    }
+
+    // Convert button click handler
+    private async Task ConvertNow()
+    {
+        await PerformConversion();
+    }
+
+    // Shared conversion logic
+    private async Task PerformConversion(bool reverse = false)
+    {
+        try
+        {
+            IsLoading = true;
+
+            var from = reverse ? ToCurrency : FromCurrency;
+            var to = reverse ? FromCurrency : ToCurrency;
+
+            var response = await Http.GetFromJsonAsync<FrankfurterResponse>(
+                $"https://api.frankfurter.app/latest?amount=1&from={from}&to={to}");
+
+            if (response?.Rates != null && response.Rates.TryGetValue(to, out var rate))
+            {
+                if (!reverse)
+                    ToAmount = Math.Round(FromAmount * rate, 4);
+                else
+                    FromAmount = Math.Round(ToAmount * rate, 4);
+            }
+
+            // Update chart + title dynamically
+            await ChartJsWrapper.UpdateChartAsync(Http, JSRuntime, FromCurrency, ToCurrency);
+        }
+        catch { }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    public class FrankfurterResponse
+    {
+        [JsonPropertyName("rates")]
+        public Dictionary<string, decimal> Rates { get; set; } = new();
+    }
+}
