@@ -24,6 +24,9 @@ public static class MauiProgram
 		builder.Services.AddMudServices();
 		builder.Services.AddSingleton<GuageChartService>();
 
-		return builder.Build();
+        builder.Services.AddScoped(sp => new HttpClient());
+        builder.Services.AddBlazorWebView();
+
+        return builder.Build();
 	}
 }
