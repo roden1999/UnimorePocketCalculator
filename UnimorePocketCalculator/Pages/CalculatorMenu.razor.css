@@ -102,6 +102,11 @@ body {
             background: linear-gradient(315deg, #2C3E50, #BDC3C7)
         }
 
+        .container .box:nth-child(8):before,
+        .container .box:nth-child(8):after {
+            background: linear-gradient(315deg, #2C3E50, #BDC3C7)
+        }
+
         .container .box span {
             display: block;
             position: absolute;
