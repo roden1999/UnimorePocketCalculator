@@ -1,13 +1,62 @@
 ﻿@page "/"
 
-<MudContainer style="position: page; height: 100vh; width: 100%; background-image: url(images/homescreen.jpg); padding-top: 30%;">
-    <div class="d-flex justify-center">
-        <MudImage Width="250" Height="250" Src="images/upc.png" ObjectPosition="ObjectPosition.Center" />    
+<MudContainer MaxWidth="MaxWidth.False"
+              Class="d-flex flex-column justify-center align-center position-relative"
+              Style="
+                  height:100vh;
+                  width:100%;
+                  padding:0;
+                  background: linear-gradient(135deg, #0f2027, #2575fc, #ff416c, #ff4b2b);
+                  background-size: 400% 400%;
+                  animation: gradientAnimation 15s ease infinite;
+                  overflow: hidden;
+              ">
+
+    <!-- Dark Overlay -->
+    <div style="
+        position: absolute;
+        top:0;
+        left:0;
+        width:100%;
+        height:100%;
+        background-color: rgba(0,0,0,0.5);
+        z-index: 1;
+    "></div>
+
+    <!-- Content (Logo + Text) -->
+    <div style="position: relative; z-index: 2;" class="d-flex flex-column justify-center align-center">
+
+        <!-- Logo Section -->
+        <MudImage Width="250" Height="250" Src="images/upc.png" ObjectFit="ObjectFit.Contain" ObjectPosition="ObjectPosition.Center" />
+
+        <!-- App Name -->
+        <MudText Typo="Typo.h3" Align="Align.Center" Class="fw-bold text-white">UNIMORE</MudText>
+        <MudText Typo="Typo.h4" Align="Align.Center" Class="mb-4 text-white">Pocket Calculator</MudText>
+
+        <!-- Footer Info -->
+        <MudText Typo="Typo.subtitle1" Align="Align.Center" Class="text-white">
+            @($"Copyright © {DateTime.Now.Year}")
+        </MudText>
+        <MudText Typo="Typo.subtitle2" Align="Align.Center" Class="text-white">
+            V1.0.1
+        </MudText>
+
     </div>
 
-    <MudText Typo="Typo.h3" Align="Align.Center">UNIMORE</MudText>
-    <MudText Typo="Typo.h4" Align="Align.Center">Pocket Calculator</MudText>
-
-    <MudText Typo="Typo.subtitle1" Align="Align.Center">@("Copyright @ " + DateTime.Now.Year.ToString())</MudText>
-    <MudText Typo="Typo.subtitle2" Align="Align.Center">V1.0.0</MudText>
 </MudContainer>
+
+<style>
+    @@keyframes gradientAnimation {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+</style>
